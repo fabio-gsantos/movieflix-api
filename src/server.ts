@@ -18,8 +18,23 @@ app.get("/movies", async (_, res) => {
 app.post("/movies", async (req, res) => {
     const { title, genre_id, language_id, oscar_count, release_date } =
         req.body;
-        
+
     try {
+        // Primeiro faz uma verificação se no banco já exite um filme com o nome que está sendo enviado. Com o mode: insensitive, ele ignora UpperCase. 
+        const movieWithSameTitle = await prisma.movie.findFirst({
+            where: {
+                title: { equals: title, mode: "insensitive" },
+            },
+        });
+
+        // Passamos um if para que se caso venha um filme já cadastrado, nos dá um retorno com o status
+        if (movieWithSameTitle) {
+            return res.status(409).send({
+                message: "Já existe um filme cadastrado com esse título.",
+            });
+        }
+
+        // Após a verificação, é feito o cadastro do filme no banco
         await prisma.movie.create({
             data: {
                 title,
